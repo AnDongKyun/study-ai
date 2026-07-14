@@ -5,14 +5,41 @@ import { useState } from "react";
 export default function Home() {
   const [text, setText] = useState("");
   const [summary, setSummary] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  function handleSummary() {
+  async function handleSummary() {
     if (text.trim() === "") {
       setSummary("먼저 공부할 내용을 입력해주세요.");
       return;
     }
 
-    setSummary(`입력한 내용의 임시 요약입니다: ${text.slice(0, 50)}...`);
+    try {
+      setIsLoading(true);
+      setSummary("");
+
+      const response = await fetch("/api/summarize", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: text,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setSummary(data.error ?? "요약 요청에 실패했습니다.");
+        return;
+      }
+
+      setSummary(data.summary);
+    } catch {
+      setSummary("서버와 통신하는 중 오류가 발생했습니다.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   function handleClear() {
@@ -45,14 +72,16 @@ export default function Home() {
         <div className="mt-4 flex gap-2">
           <button
             onClick={handleSummary}
-            className="rounded-lg bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800"
+            disabled={isLoading}
+            className="rounded-lg bg-blue-700 px-4 py-2 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-blue-400"
           >
-            요약하기
+            {isLoading ? "요약 중..." : "요약하기"}
           </button>
 
           <button
             onClick={handleClear}
-            className="rounded-lg bg-gray-800 px-4 py-2 font-bold text-white hover:bg-gray-900"
+            disabled={isLoading}
+            className="rounded-lg bg-gray-800 px-4 py-2 font-bold text-white hover:bg-gray-900 disabled:cursor-not-allowed disabled:bg-gray-500"
           >
             내용 지우기
           </button>
